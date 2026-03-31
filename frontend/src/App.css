@@ -1,0 +1,329 @@
+/*  Page  */
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 60px 24px 80px;
+}
+
+/*  Header  */
+.page-header {
+  margin-bottom: 56px;
+}
+
+.header-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #888;
+  margin-bottom: 12px;
+}
+
+.header-title {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #111;
+  margin-bottom: 10px;
+}
+
+.header-sub {
+  font-size: 15px;
+  color: #666;
+}
+
+/*  Question blocks ─ */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.question-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.q-number {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+.q-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111;
+}
+
+.q-hint {
+  font-size: 13px;
+  color: #999;
+  margin-top: 2px;
+}
+
+/*  Options ─ */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.options-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111;
+  text-align: left;
+  transition: border-color 0.1s, background 0.1s, color 0.1s;
+  line-height: 1.3;
+}
+
+.option-btn:hover {
+  border-color: #999;
+}
+
+.option-btn.selected {
+  background: #111;
+  border-color: #111;
+  color: #fff;
+}
+
+.option-label {
+  display: block;
+}
+
+.option-desc {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #999;
+  margin-top: 2px;
+}
+
+.option-btn.selected .option-desc {
+  color: #aaa;
+}
+
+/*  Submit row  */
+.submit-row {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary {
+  padding: 15px 28px;
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+  align-self: flex-start;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #333;
+}
+
+.btn-primary:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.submit-hint {
+  font-size: 13px;
+  color: #999;
+}
+
+.submit-error {
+  font-size: 13px;
+  color: #c00;
+}
+
+.btn-secondary {
+  padding: 12px 20px;
+  background: transparent;
+  color: #111;
+  border: 1.5px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s;
+  white-space: nowrap;
+}
+
+.btn-secondary:hover {
+  border-color: #888;
+}
+
+/*  Results ─ */
+.results-section {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1.5px solid #ddd;
+}
+
+.results-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.results-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.rec-notice {
+  font-size: 14px;
+  color: #666;
+}
+
+.company-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.company-card {
+  background: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.company-card.best-match {
+  border-color: #111;
+}
+
+.best-badge {
+  display: inline-block;
+  background: #111;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 100px;
+  align-self: flex-start;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.type-pill {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 7px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  color: #555;
+  text-transform: capitalize;
+}
+
+.score-chip {
+  font-size: 12px;
+  font-weight: 600;
+  color: #aaa;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-desc {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag {
+  font-size: 11px;
+  padding: 3px 7px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  color: #555;
+  text-transform: capitalize;
+}
+
+.tag-service {
+  background: #e6e6e6;
+}
+
+.card-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.price {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+}
+
+/*  Responsive  */
+@media (max-width: 540px) {
+  .options-grid,
+  .company-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-title {
+    font-size: 26px;
+  }
+
+  .btn-primary {
+    width: 100%;
+  }
+}
