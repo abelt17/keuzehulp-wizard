@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
 const API_BASE = "http://localhost/wizard%20keuzehulp/backend";
+const LIMIT = 10;
 
 const QUESTIONS = [
     {
@@ -19,53 +20,107 @@ const QUESTIONS = [
         id: "budget",
         title: "Wat is je budget?",
         options: [
-            { value: "lt5k", label: "Onder €5.000", desc: "Freelancer aanbevolen" },
-            { value: "gt5k", label: "Boven €5.000", desc: "Agency aanbevolen" },
+            { value: "lt5k", label: "Onder €5.000", desc: "Laat freelancers zien" },
+            { value: "gt5k", label: "Boven €5.000", desc: "Laat agencies zien" },
         ],
     },
 ];
 
+const EMPTY_ANSWERS = { skill: "", budget: "" };
+
 export default function App() {
-    const [step, setStep]       = useState(0);
-    const [answers, setAnswers] = useState({ skill: "", budget: "" });
-    const [results, setResults] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError]     = useState(false);
+    const [step, setStep]             = useState(0);
+    const [answers, setAnswers]       = useState(EMPTY_ANSWERS);
+    const [companies, setCompanies]   = useState([]);
+    const [total, setTotal]           = useState(0);
+    const [offset, setOffset]         = useState(0);
+    const [hasMore, setHasMore]       = useState(true);
+    const [loading, setLoading]       = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
 
-    const answeredCount = Object.values(answers).filter(v => v !== "").length;
+    const sentinelRef   = useRef(null);
+    const loadMoreRef   = useRef(null); // always points to latest loadMore fn
 
+    // ── Fetch helper ──
+    const fetchPage = (currentAnswers, currentOffset, append) => {
+        if (append) setLoadingMore(true);
+        else setLoading(true);
+
+        const params = new URLSearchParams({
+            skill:  currentAnswers.skill  || "",
+            budget: currentAnswers.budget || "",
+            offset: currentOffset,
+            limit:  LIMIT,
+        });
+
+        fetch(`${API_BASE}/filterCompanies.php?${params}`)
+            .then(res => res.json())
+            .then(data => {
+                setCompanies(prev => append ? [...prev, ...data.companies] : data.companies);
+                setTotal(data.total);
+                setOffset(currentOffset + data.companies.length);
+                setHasMore(data.companies.length === LIMIT);
+            })
+            .finally(() => {
+                setLoading(false);
+                setLoadingMore(false);
+            });
+    };
+
+    // Keep loadMoreRef current on every render so the observer never goes stale
+    loadMoreRef.current = () => {
+        if (!hasMore || loadingMore || loading) return;
+        fetchPage(answers, offset, true);
+    };
+
+    // Initial load
+    useEffect(() => {
+        fetchPage(EMPTY_ANSWERS, 0, false);
+    }, []);
+
+    // IntersectionObserver — set up once, reads via ref
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+        const observer = new IntersectionObserver(
+            entries => { if (entries[0].isIntersecting) loadMoreRef.current?.(); },
+            { rootMargin: "200px" }
+        );
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, []);
+
+    // ── Select answer ──
     const handleSelect = (q, value) => {
         const newAnswers = { ...answers, [q.id]: value };
         setAnswers(newAnswers);
+        setOffset(0);
+        fetchPage(newAnswers, 0, false);
 
         if (step < QUESTIONS.length - 1) {
             setTimeout(() => setStep(s => s + 1), 320);
-        } else {
-            fetchResults(newAnswers);
         }
     };
 
-    const fetchResults = (finalAnswers) => {
-        setLoading(true);
-        setError(false);
-        setResults(null);
-        const params = new URLSearchParams({
-            skill:  finalAnswers.skill,
-            budget: finalAnswers.budget,
-        });
-        fetch(`${API_BASE}/filterCompanies.php?${params}`)
-            .then(res => res.json())
-            .then(data => setResults(data))
-            .catch(() => setError(true))
-            .finally(() => setLoading(false));
-    };
-
+    // ── Reset ──
     const handleReset = () => {
         setStep(0);
-        setAnswers({ skill: "", budget: "" });
-        setResults(null);
-        setError(false);
+        setAnswers(EMPTY_ANSWERS);
+        setOffset(0);
+        fetchPage(EMPTY_ANSWERS, 0, false);
     };
+
+    // ── Count label ──
+    const countLabel = (() => {
+        const { skill, budget } = answers;
+        const s = skill && skill !== "all" ? `${skill} ` : "";
+        if (budget === "lt5k") return `${total} ${s}freelancers`;
+        if (budget === "gt5k") return `${total} ${s}agencies`;
+        if (s)                 return `${total} ${s}specialisten`;
+        return `${total} bureaus & freelancers`;
+    })();
+
+    const hasFilters = answers.skill !== "" || answers.budget !== "";
 
     return (
         <div className="app-layout">
@@ -119,9 +174,7 @@ export default function App() {
                             ))}
                         </div>
                         {step > 0 && (
-                            <button className="btn-back" onClick={() => setStep(s => s - 1)}>
-                                ← Vorige
-                            </button>
+                            <button className="btn-back" onClick={() => setStep(s => s - 1)}>← Vorige</button>
                         )}
                     </div>
                 </div>
@@ -129,91 +182,68 @@ export default function App() {
 
             {/* ── RIGHT PANEL ── */}
             <div className="right-panel">
-                {loading && (
-                    <div className="panel-state">
-                        <div className="spinner" />
-                        <p className="panel-state-text">Resultaten laden…</p>
-                    </div>
-                )}
-
-                {error && !loading && (
-                    <div className="panel-state">
-                        <p className="panel-state-text">Kon geen verbinding maken met de server.</p>
-                        <button className="btn-secondary" onClick={handleReset}>Probeer opnieuw</button>
-                    </div>
-                )}
-
-                {results && !loading && (
-                    <Results data={results} onReset={handleReset} />
-                )}
-
-                {!results && !loading && !error && (
-                    <div className="panel-state">
-                        <div className="panel-progress-dots">
-                            {QUESTIONS.map((_, i) => (
-                                <div key={i} className={`panel-dot${answers[QUESTIONS[i].id] !== "" ? " panel-dot-done" : ""}`} />
-                            ))}
-                        </div>
-                        <p className="panel-state-text">
-                            {answeredCount === 0
-                                ? "Beantwoord de vragen om je top 5 te zien"
-                                : `Nog ${QUESTIONS.length - answeredCount} vraag${QUESTIONS.length - answeredCount !== 1 ? "en" : ""} te gaan…`}
-                        </p>
-                    </div>
-                )}
-            </div>
-
-        </div>
-    );
-}
-
-function Results({ data, onReset }) {
-    const { companies, recommendedType } = data;
-    const typeLabel = {
-        freelancer: "een freelancer",
-        agency:     "een agency",
-    }[recommendedType] ?? "een specialist";
-
-    return (
-        <div className="results-inner">
-            <div className="results-header">
-                <div>
-                    <h2 className="results-title">Jouw top 5</h2>
-                    <p className="rec-notice">Op basis van je budget raden wij <strong>{typeLabel}</strong> aan.</p>
+                <div className="right-header">
+                    {loading
+                        ? <span className="count-skeleton" />
+                        : <h2 className="count-label">{countLabel}</h2>
+                    }
+                    {hasFilters && (
+                        <button className="btn-reset" onClick={handleReset}>Filters wissen</button>
+                    )}
                 </div>
-                <button className="btn-secondary" onClick={onReset}>Opnieuw</button>
-            </div>
 
-            <div className="company-list">
-                {companies.map((c, i) => (
-                    <div key={c.id} className={`company-card${i === 0 ? " best-match" : ""}`}>
-                        {i === 0 && <div className="best-badge">Beste match</div>}
-                        <div className="card-top">
-                            <div>
-                                <h3 className="card-name">{c.name}</h3>
-                                <span className="type-pill">{c.type}</span>
+                <div className="company-list">
+                    {loading && (
+                        <>
+                            <div className="card-skeleton" />
+                            <div className="card-skeleton" />
+                            <div className="card-skeleton" />
+                        </>
+                    )}
+
+                    {!loading && companies.map(c => (
+                        <div key={c.id} className="company-card">
+                            <div className="card-top">
+                                <div>
+                                    <h3 className="card-name">{c.name}</h3>
+                                    <span className="type-pill">{c.type}</span>
+                                </div>
+                                <span className="score-chip">{c.score} / 100</span>
+                            </div>
+                            <p className="card-desc">{c.description}</p>
+                            <div className="tags">
+                                {c.skills && <span className="tag">{c.skills}</span>}
+                            </div>
+                            <div className="card-footer">
+                                {c.website && (
+                                    <a
+                                        className="card-link"
+                                        href={c.website.startsWith("http") ? c.website : `https://${c.website}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        Bekijk website →
+                                    </a>
+                                )}
                             </div>
                         </div>
-                        <p className="card-desc">{c.description}</p>
-                        <div className="tags">
-                            {c.skills && <span className="tag">{c.skills}</span>}
-                            {c.projects && <span className="tag tag-service">{c.projects}</span>}
+                    ))}
+
+                    {/* Infinite scroll trigger */}
+                    <div ref={sentinelRef} className="sentinel" />
+
+                    {loadingMore && (
+                        <div className="load-more-spinner">
+                            <div className="spinner" />
                         </div>
-                        <div className="card-footer">
-                            {c.website && (
-                                <a
-                                    className="card-link"
-                                    href={c.website.startsWith("http") ? c.website : `https://${c.website}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    Bekijk website →
-                                </a>
-                            )}
-                        </div>
-                    </div>
-                ))}
+                    )}
+
+                    {!hasMore && !loading && companies.length > 0 && (
+                        <p className="list-end">Alle {total} resultaten geladen</p>
+                    )}
+                </div>
             </div>
+
         </div>
     );
 }
